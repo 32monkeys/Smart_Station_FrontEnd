@@ -68,10 +68,131 @@ dt {
   font-weight: 600;
 }
 
+.journey-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.edit-button,
+.delete-button {
+  min-height: 2.25rem;
+  border-radius: 8px;
+  padding: 0.45rem 0.75rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.edit-button {
+  border: 0;
+  background: #0f172a;
+  color: #ffffff;
+}
+
+.delete-button {
+  border: 1px solid #fecaca;
+  background: #ffffff;
+  color: #b91c1c;
+}
+
+.delete-button:disabled {
+  border-color: #cbd5e1;
+  background: #e2e8f0;
+  color: #64748b;
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.edit-button:disabled {
+  background: #cbd5e1;
+  color: #64748b;
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.action-error {
+  margin: 1rem 0 0;
+  border-radius: 8px;
+  padding: 0.75rem;
+}
+
+.action-error {
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
 .no-journey {
   border: 1px solid #fecaca;
   border-radius: 8px;
   background: #fef2f2;
   color: #991b1b;
   padding: 1rem;
+}
+
+.previous-journeys {
+  margin-top: 2rem;
+}
+
+.previous-journeys h2 {
+  margin-bottom: 0.75rem;
+}
+
+.no-previous-journeys {
+  margin: 0;
+  color: #475569;
+}
+
+.previous-journey-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.previous-journey {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0.75rem;
+  background: #ffffff;
+}
+
+.previous-journey div {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.previous-journey span {
+  color: #475569;
+}
+
+.previous-journey button {
+  min-height: 2.25rem;
+  border: 0;
+  border-radius: 8px;
+  background: #0f172a;
+  padding: 0.45rem 0.75rem;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.previous-journey button:disabled {
+  background: #cbd5e1;
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .previous-journey {
+    align-items: stretch;
+    flex-direction: column;
+  }
 }

@@ -1,15 +1,17 @@
 <script>
+import { getAllJourneys } from '../api/journeyApi'
+
 const MONTH_NAMES = [
-  'January',
-  'February',
-  'March',
+  'Januar',
+  'Februar',
+  'Marts',
   'April',
-  'May',
-  'June',
-  'July',
+  'Maj',
+  'Juni',
+  'Juli',
   'August',
   'September',
-  'October',
+  'Oktober',
   'November',
   'December',
 ]
@@ -18,13 +20,13 @@ export default {
   data() {
     return {
       weekDays: [
-        'Monday',
-        'Tuesday',
-        'Wednesday',
-        'Thursday',
-        'Friday',
-        'Saturday',
-        'Sunday',
+        'Mandag',
+        'Tirsdag',
+        'Onsdag',
+        'Torsdag',
+        'Fredag',
+        'Lørdag',
+        'Søndag',
       ],
       // Dummy config: start month fixed to October for preview-only calendar.
       startMonthIndex: 9,
@@ -86,7 +88,7 @@ export default {
   methods: {
     async loadJourneys() {
       try {
-        const response = await this.$apiClient.get('/journeys')
+        const response = await getAllJourneys()
         this.journeys = Array.isArray(response.data) ? response.data : []
       } catch (error) {
         console.error('Error loading journeys:', error)
@@ -102,7 +104,8 @@ export default {
       const date = this.formatDate(dayNumber)
 
       return this.journeys.some(
-        (journey) => String(journey.Date || journey.date || '').slice(0, 10) === date,
+        (journey) =>
+          String(journey.arrivalTime || journey.Date || journey.date || '').slice(0, 10) === date,
       )
     },
     openDate(dayNumber) {
@@ -151,15 +154,15 @@ export default {
                 :class="{ 'empty-cell': !day, 'clickable-day': day }"
                 :role="day ? 'button' : undefined"
                 :tabindex="day ? 0 : undefined"
-                :aria-label="day ? `View journeys for ${formatDate(day.dayNumber)}` : undefined"
+                :aria-label="day ? `Se rejse for ${formatDate(day.dayNumber)}` : undefined"
                 @click="day && openDate(day.dayNumber)"
                 @keydown.enter="day && openDate(day.dayNumber)"
                 @keydown.space.prevent="day && openDate(day.dayNumber)"
               >
                 <template v-if="day">
                   <p class="day-number">{{ day.dayNumber }}</p>
-                  <p v-if="day.hasJourney" class="journey-status journey-status--yes">Journey</p>
-                  <p v-else class="journey-status journey-status--no">No journey</p>
+                  <p v-if="day.hasJourney" class="journey-status journey-status--yes">Rejse</p>
+                  <p v-else class="journey-status journey-status--no">Ingen rejse</p>
                 </template>
                 <span v-else>&nbsp;</span>
               </td>

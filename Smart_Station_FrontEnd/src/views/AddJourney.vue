@@ -1,12 +1,18 @@
 <script>
+import { getJourney, saveJourney, updateJourney } from '../api/journeyApi'
+
 export default {
   data() {
     return {
       submissionError: '',
+      submissionSuccess: '',
+      isSubmitting: false,
+      selectedDate: '',
+      journeyId: null,
       journeyData: {
-        startLocation: '',
-        destination: '',
-        Date: '',
+        arrivalTime: '',
+        journeyMinutes: '',
+        prepMinutes: '',
       },
     }
   },
@@ -18,22 +24,81 @@ export default {
       const dateObject = new Date(year, month - 1, day)
 
       if (!Number.isNaN(dateObject.getTime())) {
-        // The selected calendar date is sent as an exact DateTime value instead of a recurring weekday.
-        this.journeyData.Date = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+        this.selectedDate = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
       }
+    }
+
+    const journeyId = this.$route.query.journeyId
+    if (typeof journeyId === 'string') {
+      this.journeyId = journeyId
+      this.loadJourney()
     }
   },
   methods: {
+    async loadJourney() {
+      try {
+        const response = await getJourney(this.journeyId)
+        const journey = response.data
+
+        this.journeyData.arrivalTime = String(journey.arrivalTime || '').slice(11, 16)
+        this.journeyData.journeyMinutes = journey.journeyMinutes ?? ''
+        this.journeyData.prepMinutes = journey.prepMinutes ?? ''
+      } catch (error) {
+        console.error('Error loading journey:', error)
+        this.submissionError = 'Rejsen kunne ikke indlæses.'
+      }
+    },
+    toDateTimeOffset(localTime) {
+      const [year, month, day] = this.selectedDate.split('-').map(Number)
+      const [hour, minute] = localTime.split(':').map(Number)
+      const localDateTime = new Date(year, month - 1, day, hour, minute)
+      const offsetMinutes = -localDateTime.getTimezoneOffset()
+      const offsetHours = Math.floor(Math.abs(offsetMinutes) / 60)
+      const offsetRemainder = Math.abs(offsetMinutes) % 60
+      const sign = offsetMinutes >= 0 ? '+' : '-'
+      const offset = `${sign}${String(offsetHours).padStart(2, '0')}:${String(offsetRemainder).padStart(2, '0')}`
+
+      return `${this.selectedDate}T${localTime}${offset}`
+    },
     async submitForm() {
       this.submissionError = ''
+      this.submissionSuccess = ''
 
+      const journeyMinutes = Number(this.journeyData.journeyMinutes)
+      const prepMinutes = Number(this.journeyData.prepMinutes)
+      const hasValidDurations =
+        this.journeyData.journeyMinutes !== '' &&
+        this.journeyData.prepMinutes !== '' &&
+        Number.isInteger(journeyMinutes) &&
+        Number.isInteger(prepMinutes) &&
+        journeyMinutes >= 0 &&
+        prepMinutes >= 0
+
+      if (!this.selectedDate || !this.journeyData.arrivalTime || !hasValidDurations) {
+        this.submissionError = 'Udfyld alle felter med gyldige værdier.'
+        return
+      }
+
+      const payload = {
+        arrivalTime: this.toDateTimeOffset(this.journeyData.arrivalTime),
+        journeyMinutes,
+        prepMinutes,
+      }
+
+      this.isSubmitting = true
       try {
-        const response = await this.$apiClient.post('/journeys', this.journeyData)
-        console.log('Response:', response)
-        this.$router.push({ name: 'calendar-overview' })
+        if (this.journeyId) {
+          await updateJourney(this.journeyId, payload)
+          this.submissionSuccess = 'Rejsen blev opdateret.'
+        } else {
+          await saveJourney(payload)
+          this.submissionSuccess = 'Alarmen blev sendt til backend.'
+        }
       } catch (error) {
-        console.error('Error submitting form:', error)
-        this.submissionError = 'The journey could not be added. Please try again.'
+        console.error('Error saving alarm:', error)
+        this.submissionError = 'Alarmen kunne ikke gemmes. Prøv igen.'
+      } finally {
+        this.isSubmitting = false
       }
     },
     returnToCalendar() {
@@ -44,37 +109,66 @@ export default {
 </script>
 
 <template>
-  <!-- Styling-only change: wraps the existing fields and submit button with classes used by src/styles/add-journey.css. -->
   <div class="add-journey">
     <form @submit.prevent="submitForm">
       <div class="form-fields">
-        <label for="startLocation">Start Location:</label>
+        <p v-if="selectedDate" class="selected-date">Valgt dato: {{ selectedDate }}</p>
+        <label for="arrivalTime">Hvornår skal du være fremme?</label>
         <input
-          id="startLocation"
-          v-model="journeyData.startLocation"
-          type="text"
+          id="arrivalTime"
+          v-model="journeyData.arrivalTime"
+          type="time"
           required
         />
-        <label for="destination">Destination:</label>
-        <input
-          id="destination"
-          v-model="journeyData.destination"
-          type="text"
-          required
-        />
-        <!-- The exact selected calendar date is stored in the existing journey payload. -->
+
+        <label for="journeyMinutes">Hvor lang tid tager rejsen?</label>
+        <div class="duration-input">
+          <input
+            id="journeyMinutes"
+            v-model="journeyData.journeyMinutes"
+            type="number"
+            min="0"
+            step="1"
+            inputmode="numeric"
+            required
+          />
+          <span>minutter</span>
+        </div>
+
+        <label for="prepMinutes">Hvor lang tid skal du bruge på at gøre dig klar?</label>
+        <div class="duration-input">
+          <input
+            id="prepMinutes"
+            v-model="journeyData.prepMinutes"
+            type="number"
+            min="0"
+            step="1"
+            inputmode="numeric"
+            required
+          />
+          <span>minutter</span>
+        </div>
       </div>
-      <!-- The form verification action is labeled Accept and returns to the calendar after a successful POST. -->
-      <button type="submit" class="submit-button">Accept</button>
+
+      <button type="submit" class="submit-button" :disabled="isSubmitting">
+        {{ isSubmitting ? 'Gemmer...' : journeyId ? 'Opdater rejse' : 'Gem alarm' }}
+      </button>
+
+      <div v-if="submissionSuccess" class="submission-success" role="status">
+        <p>{{ submissionSuccess }}</p>
+        <button type="button" class="back-button" @click="returnToCalendar">
+          Tilbage til kalenderen
+        </button>
+      </div>
 
       <div v-if="submissionError" class="submission-error" role="alert">
         <p>{{ submissionError }}</p>
         <div class="submission-actions">
           <button type="button" class="try-again-button" @click="submitForm">
-            Try Again
+            Prøv igen
           </button>
           <button type="button" class="back-button" @click="returnToCalendar">
-            Back to Calendar
+            Tilbage til kalenderen
           </button>
         </div>
       </div>

@@ -19,7 +19,7 @@ GET /api/journeys
     "id": 1,
     "startLocation": "Central Station",
     "destination": "Airport",
-    "Date": "2026-11-30T00:00:00"
+    "Date": "2026-11-30T00:00:00+01:00"
   }
 ]
 ```
@@ -41,7 +41,7 @@ GET /api/journeys/{id}
   "id": 1,
   "startLocation": "Central Station",
   "destination": "Airport",
-  "Date": "2026-11-30T00:00:00"
+  "Date": "2026-11-30T00:00:00+01:00"
 }
 ```
 
@@ -61,7 +61,7 @@ Content-Type: application/json
 {
   "startLocation": "Central Station",
   "destination": "Airport",
-  "Date": "2026-11-30T00:00:00"
+  "Date": "2026-11-30T00:00:00+01:00"
 }
 ```
 
@@ -71,7 +71,7 @@ Content-Type: application/json
   "id": 1,
   "startLocation": "Central Station",
   "destination": "Airport",
-  "Date": "2026-11-30T00:00:00"
+  "Date": "2026-11-30T00:00:00+01:00"
 }
 ```
 
@@ -82,8 +82,9 @@ Content-Type: application/json
 ### 4. PUT Update Journey
 ```
 PUT /api/journeys/{id}
+Content-Type: application/json
 ```
-**Status:** ⚠️ Not Implemented
+**Description:** Update an existing journey.
 
 ---
 
@@ -91,7 +92,7 @@ PUT /api/journeys/{id}
 ```
 DELETE /api/journeys/{id}
 ```
-**Status:** ⚠️ Not Implemented
+**Description:** Delete an existing journey.
 
 ---
 
@@ -102,7 +103,7 @@ DELETE /api/journeys/{id}
 | id | integer | - | Auto-generated ID |
 | startLocation | string | Yes | Starting location |
 | destination | string | Yes | Destination location |
-| Date | DateTime | Yes | Exact calendar date |
+| Date | DateTimeOffset | Yes | Exact calendar date with UTC offset |
 
 ---
 
@@ -125,7 +126,7 @@ curl -X POST "http://localhost:5143/api/journeys" \
   -d '{
     "startLocation": "Central Station",
     "destination": "Airport",
-    "Date": "2026-11-30T00:00:00"
+    "Date": "2026-11-30T00:00:00+01:00"
   }'
 ```
 
@@ -147,6 +148,6 @@ Content-Type: application/json
 {
   "startLocation": "Central Station",
   "destination": "Airport",
-  "Date": "2026-11-30T00:00:00"
+  "Date": "2026-11-30T00:00:00+01:00"
 }
 ```
