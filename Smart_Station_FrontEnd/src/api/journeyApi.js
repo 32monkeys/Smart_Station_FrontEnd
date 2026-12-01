@@ -1,11 +1,15 @@
 import apiClient from './client'
 
 export async function saveJourney(payload) {
-  return apiClient.post('/alarm', payload)
+  return apiClient.post('/journeys', payload)
 }
 
 export async function getAllJourneys() {
   return apiClient.get('/journeys')
+}
+
+export async function getJourneyByDate(date) {
+  return apiClient.get(`/journeys/by-date/${date}`)
 }
 
 export async function getJourney(id) {

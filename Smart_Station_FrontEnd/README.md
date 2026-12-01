@@ -37,12 +37,12 @@ npm run dev
 npm run build
 ```
 
-## Alarm API
+## Journey API
 
-Alarm submissions are sent to the backend using the shared Axios client:
+Journey submissions are sent to the backend using the shared Axios client:
 
 ```http
-POST /api/alarm
+POST /api/journeys
 ```
 
 Set `VITE_API_URL` in `.env.local` when the backend URL differs from
