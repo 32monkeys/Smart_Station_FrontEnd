@@ -45,15 +45,6 @@ Journey submissions are sent to the backend using the shared Axios client:
 POST /api/journeys
 ```
 
-Before saving, the frontend asks the backend for a Rejseplanen-style plan:
-
-```http
-POST /api/journeys/plan
-```
-
-The current backend uses a dummy planner. It can later be replaced by the real
-Rejseplanen client without changing the frontend endpoint.
-
 Set `VITE_API_URL` in `.env.local` when the backend URL differs from
 `http://localhost:5143/api`. Restart Vite after changing environment values.
 The backend owns any subsequent communication with the Raspberry Pi.

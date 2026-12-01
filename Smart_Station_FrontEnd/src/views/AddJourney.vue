@@ -1,5 +1,5 @@
 <script>
-import { getJourney, planJourney, saveJourney, updateJourney } from '../api/journeyApi'
+import { getJourney, saveJourney, updateJourney } from '../api/journeyApi'
 
 export default {
   data() {
@@ -7,7 +7,6 @@ export default {
       submissionError: '',
       submissionSuccess: '',
       isSubmitting: false,
-      journeyPlan: null,
       selectedDate: '',
       journeyId: null,
       journeyData: {
@@ -64,7 +63,6 @@ export default {
     async submitForm() {
       this.submissionError = ''
       this.submissionSuccess = ''
-      this.journeyPlan = null
 
       const journeyMinutes = Number(this.journeyData.journeyMinutes)
       const prepMinutes = Number(this.journeyData.prepMinutes)
@@ -89,19 +87,16 @@ export default {
 
       this.isSubmitting = true
       try {
-        const planResponse = await planJourney(payload)
-        this.journeyPlan = planResponse.data
-
         if (this.journeyId) {
           await updateJourney(this.journeyId, payload)
           this.submissionSuccess = 'Rejsen blev opdateret.'
         } else {
           await saveJourney(payload)
-          this.submissionSuccess = 'Rejsen blev planlagt og gemt.'
+          this.submissionSuccess = 'Alarmen blev sendt til backend.'
         }
       } catch (error) {
-        console.error('Error planning or saving journey:', error)
-        this.submissionError = 'Rejsen kunne ikke planlægges eller gemmes. Prøv igen.'
+        console.error('Error saving alarm:', error)
+        this.submissionError = 'Alarmen kunne ikke gemmes. Prøv igen.'
       } finally {
         this.isSubmitting = false
       }
@@ -156,15 +151,8 @@ export default {
       </div>
 
       <button type="submit" class="submit-button" :disabled="isSubmitting">
-        {{ isSubmitting ? 'Planlægger...' : journeyId ? 'Opdater rejse' : 'Planlæg og gem rejse' }}
+        {{ isSubmitting ? 'Gemmer...' : journeyId ? 'Opdater rejse' : 'Gem alarm' }}
       </button>
-
-      <section v-if="journeyPlan" class="journey-plan" aria-label="Rejseplan">
-        <h2>{{ journeyPlan.provider }}</h2>
-        <p>Start med at gøre klar: {{ journeyPlan.preparationStartTime.slice(11, 16) }}</p>
-        <p>Forlad hjemmet: {{ journeyPlan.departureTime.slice(11, 16) }}</p>
-        <p>Ankomst: {{ journeyPlan.arrivalTime.slice(11, 16) }}</p>
-      </section>
 
       <div v-if="submissionSuccess" class="submission-success" role="status">
         <p>{{ submissionSuccess }}</p>

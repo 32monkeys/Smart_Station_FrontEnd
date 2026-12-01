@@ -4,10 +4,6 @@ export async function saveJourney(payload) {
   return apiClient.post('/journeys', payload)
 }
 
-export async function planJourney(payload) {
-  return apiClient.post('/journeys/plan', payload)
-}
-
 export async function getAllJourneys() {
   return apiClient.get('/journeys')
 }
