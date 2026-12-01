@@ -82,6 +82,25 @@
   opacity: 0.7;
 }
 
+.journey-plan {
+  margin-top: 1rem;
+  border: 1px solid #c7d2fe;
+  border-radius: 8px;
+  background: #eef2ff;
+  color: #312e81;
+  padding: 0.75rem;
+}
+
+.journey-plan h2,
+.journey-plan p {
+  margin: 0;
+}
+
+.journey-plan h2 {
+  margin-bottom: 0.5rem;
+  font-size: 1rem;
+}
+
 .submission-success {
   margin-top: 1rem;
   border: 1px solid #bbf7d0;
