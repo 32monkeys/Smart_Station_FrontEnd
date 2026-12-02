@@ -12,6 +12,7 @@ export default {
     return {
       journeys: [],
       actionError: '',
+      actionSuccess: '',
       deleting: false,
       savingExistingJourneyId: null,
     }
@@ -38,15 +39,28 @@ export default {
     journeyForDate() {
       return this.journeys.find(
         (journey) =>
-          String(journey.arrivalTime || journey.Date || journey.date || '').slice(0, 10) ===
-          this.date,
+          this.extractArrivalTime(journey).slice(0, 10) === this.date,
       )
     },
     previousJourneys() {
-      return this.journeys.filter(
-        (journey) =>
-          String(journey.arrivalTime || journey.Date || journey.date || '').slice(0, 10) !==
-          this.date,
+      const bySignature = new Map()
+
+      this.journeys.forEach((journey) => {
+        const arrivalTime = this.extractArrivalTime(journey)
+        if (arrivalTime.slice(0, 10) === this.date) {
+          return
+        }
+
+        const signature = this.journeySignature(journey)
+        const existing = bySignature.get(signature)
+
+        if (!existing || this.extractArrivalTime(existing) < arrivalTime) {
+          bySignature.set(signature, journey)
+        }
+      })
+
+      return Array.from(bySignature.values()).sort((left, right) =>
+        this.extractArrivalTime(right).localeCompare(this.extractArrivalTime(left)),
       )
     },
   },
@@ -54,6 +68,16 @@ export default {
     this.loadJourneys()
   },
   methods: {
+    extractArrivalTime(journey) {
+      return String(journey.arrivalTime || journey.Date || journey.date || '')
+    },
+    journeySignature(journey) {
+      return [
+        this.extractArrivalTime(journey).slice(11, 16),
+        Number(journey.journeyMinutes),
+        Number(journey.prepMinutes),
+      ].join('|')
+    },
     async loadJourneys() {
       try {
         const response = await getAllJourneys()
@@ -98,6 +122,7 @@ export default {
       }
 
       this.actionError = ''
+      this.actionSuccess = ''
       this.deleting = true
 
       try {
@@ -111,7 +136,7 @@ export default {
       }
     },
     async usePreviousJourney(journey) {
-      const arrivalTime = String(journey.arrivalTime || journey.Date || journey.date || '')
+      const arrivalTime = this.extractArrivalTime(journey)
       const arrivalTimeWithSelectedDate = `${this.date}${arrivalTime.slice(10)}`
 
       if (
@@ -124,6 +149,7 @@ export default {
       }
 
       this.actionError = ''
+      this.actionSuccess = ''
       this.savingExistingJourneyId = journey.id ?? journey.Id
 
       try {
@@ -133,6 +159,7 @@ export default {
           prepMinutes: Number(journey.prepMinutes),
         })
         await this.loadJourneys()
+        this.actionSuccess = 'Rejsen blev tilføjet. Du kan gå tilbage til kalenderen.'
       } catch (error) {
         console.error('Error saving existing journey:', error)
         this.actionError = 'Den gemte rejse kunne ikke tilføjes. Prøv igen.'
@@ -201,6 +228,12 @@ export default {
     </div>
 
     <p v-if="actionError" class="action-error" role="alert">{{ actionError }}</p>
+    <div v-if="actionSuccess" class="action-success" role="status">
+      <p>{{ actionSuccess }}</p>
+      <button type="button" class="back-button" @click="goBackToCalendar">
+        Tilbage til kalenderen
+      </button>
+    </div>
 
     <section class="previous-journeys">
       <h2>Tidligere gemte rejser</h2>
@@ -210,7 +243,7 @@ export default {
       <ul v-else class="previous-journey-list">
         <li
           v-for="journey in previousJourneys"
-          :key="journey.id ?? journey.Id ?? journey.arrivalTime ?? journey.Date ?? journey.date"
+          :key="journeySignature(journey)"
           class="previous-journey"
         >
           <div>

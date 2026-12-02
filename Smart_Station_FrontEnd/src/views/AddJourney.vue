@@ -92,7 +92,7 @@ export default {
           this.submissionSuccess = 'Rejsen blev opdateret.'
         } else {
           await saveJourney(payload)
-          this.submissionSuccess = 'Alarmen blev sendt til backend.'
+          this.submissionSuccess = 'Rejsen blev gemt.'
         }
       } catch (error) {
         console.error('Error saving alarm:', error)
