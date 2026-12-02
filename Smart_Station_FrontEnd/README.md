@@ -46,5 +46,5 @@ POST /api/journeys
 ```
 
 Set `VITE_API_URL` in `.env.local` when the backend URL differs from
-`http://localhost:5143/api`. Restart Vite after changing environment values.
+`https://localhost:7209/api`. Restart Vite after changing environment values.
 The backend owns any subsequent communication with the Raspberry Pi.
