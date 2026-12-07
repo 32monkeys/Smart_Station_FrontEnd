@@ -91,7 +91,7 @@ export default {
         const response = await getAllJourneys()
         this.journeys = Array.isArray(response.data) ? response.data : []
       } catch (error) {
-        console.error('Error loading journeys:', error)
+        console.error('Fejl ved indlæsning af rejser:', error)
         this.journeys = []
       }
     },

@@ -1,19 +1,30 @@
 <script>
 import { getJourney, saveJourney, updateJourney } from '../api/journeyApi'
 
+const ARRIVAL_HOUR_OPTIONS = Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, '0'))
+const ARRIVAL_MINUTE_OPTIONS = Array.from({ length: 60 }, (_, minute) => String(minute).padStart(2, '0'))
+
 export default {
   data() {
     return {
       submissionError: '',
       submissionSuccess: '',
+      fieldErrors: {
+        arrivalTime: '',
+        destination: '',
+        prepMinutes: '',
+      },
       isSubmitting: false,
       selectedDate: '',
       journeyId: null,
       journeyData: {
-        arrivalTime: '',
-        journeyMinutes: '',
+        arrivalHour: '',
+        arrivalMinute: '',
+        destination: '',
         prepMinutes: '',
       },
+      arrivalHourOptions: ARRIVAL_HOUR_OPTIONS,
+      arrivalMinuteOptions: ARRIVAL_MINUTE_OPTIONS,
     }
   },
   mounted() {
@@ -40,11 +51,20 @@ export default {
         const response = await getJourney(this.journeyId)
         const journey = response.data
 
-        this.journeyData.arrivalTime = String(journey.arrivalTime || '').slice(11, 16)
-        this.journeyData.journeyMinutes = journey.journeyMinutes ?? ''
+        const arrivalTime = String(journey.arrivalTime || '').slice(11, 16)
+        if (/^([01]\d|2[0-3]):([0-5]\d)$/.test(arrivalTime)) {
+          const [hour, minute] = arrivalTime.split(':')
+          this.journeyData.arrivalHour = hour
+          this.journeyData.arrivalMinute = minute
+        }
+        else {
+          this.journeyData.arrivalHour = ''
+          this.journeyData.arrivalMinute = ''
+        }
+        this.journeyData.destination = String(journey.destination ?? '')
         this.journeyData.prepMinutes = journey.prepMinutes ?? ''
       } catch (error) {
-        console.error('Error loading journey:', error)
+        console.error('Fejl ved indlæsning af rejse:', error)
         this.submissionError = 'Rejsen kunne ikke indlæses.'
       }
     },
@@ -63,25 +83,45 @@ export default {
     async submitForm() {
       this.submissionError = ''
       this.submissionSuccess = ''
+      this.fieldErrors = {
+        arrivalTime: '',
+        destination: '',
+        prepMinutes: '',
+      }
 
-      const journeyMinutes = Number(this.journeyData.journeyMinutes)
-      const prepMinutes = Number(this.journeyData.prepMinutes)
-      const hasValidDurations =
-        this.journeyData.journeyMinutes !== '' &&
-        this.journeyData.prepMinutes !== '' &&
-        Number.isInteger(journeyMinutes) &&
-        Number.isInteger(prepMinutes) &&
-        journeyMinutes >= 0 &&
-        prepMinutes >= 0
+      const rawDestination = String(this.journeyData.destination ?? '').trim()
+      const rawPrepMinutes = this.journeyData.prepMinutes
+      const prepMinutes = Number(rawPrepMinutes)
 
-      if (!this.selectedDate || !this.journeyData.arrivalTime || !hasValidDurations) {
-        this.submissionError = 'Udfyld alle felter med gyldige værdier.'
+      if (!this.selectedDate) {
+        this.submissionError = 'Vælg venligst en dato.'
+        return
+      }
+
+      if (!this.journeyData.arrivalHour || !this.journeyData.arrivalMinute) {
+        this.fieldErrors.arrivalTime = 'Angiv venligst hvornår du skal være fremme.'
+        return
+      }
+      const selectedArrivalTime = `${this.journeyData.arrivalHour}:${this.journeyData.arrivalMinute}`
+
+      if (!rawDestination) {
+        this.fieldErrors.destination = 'Angiv venligst hvor du skal hen.'
+        return
+      }
+
+      if (rawPrepMinutes === '' || rawPrepMinutes == null) {
+        this.fieldErrors.prepMinutes = 'Angiv venligst hvor lang tid du skal bruge på at gøre dig klar.'
+        return
+      }
+
+      if (!Number.isInteger(prepMinutes) || prepMinutes < 0) {
+        this.fieldErrors.prepMinutes = 'Forberedelsestiden skal angives som hele minutter på 0 eller mere.'
         return
       }
 
       const payload = {
-        arrivalTime: this.toDateTimeOffset(this.journeyData.arrivalTime),
-        journeyMinutes,
+        arrivalTime: this.toDateTimeOffset(selectedArrivalTime),
+        destination: rawDestination,
         prepMinutes,
       }
 
@@ -95,8 +135,8 @@ export default {
           this.submissionSuccess = 'Rejsen blev gemt.'
         }
       } catch (error) {
-        console.error('Error saving alarm:', error)
-        this.submissionError = 'Alarmen kunne ikke gemmes. Prøv igen.'
+        console.error('Fejl ved gemning af rejse:', error)
+        this.submissionError = 'Rejsen kunne ikke gemmes. Prøv igen.'
       } finally {
         this.isSubmitting = false
       }
@@ -109,31 +149,71 @@ export default {
 </script>
 
 <template>
-  <div class="add-journey">
-    <form @submit.prevent="submitForm">
+  <main class="add-journey">
+    <button type="button" class="back-button" @click="returnToCalendar">
+      ← Tilbage til kalenderen
+    </button>
+
+    <h1>{{ journeyId ? 'Opdater rejse' : 'Tilføj rejse' }}</h1>
+
+    <form novalidate @submit.prevent="submitForm">
       <div class="form-fields">
         <p v-if="selectedDate" class="selected-date">Valgt dato: {{ selectedDate }}</p>
         <label for="arrivalTime">Hvornår skal du være fremme?</label>
-        <input
-          id="arrivalTime"
-          v-model="journeyData.arrivalTime"
-          type="time"
-          required
-        />
-
-        <label for="journeyMinutes">Hvor lang tid tager rejsen?</label>
-        <div class="duration-input">
-          <input
-            id="journeyMinutes"
-            v-model="journeyData.journeyMinutes"
-            type="number"
-            min="0"
-            step="1"
-            inputmode="numeric"
+        <div class="arrival-time-inputs">
+          <select
+            id="arrivalTime"
+            v-model="journeyData.arrivalHour"
             required
-          />
-          <span>minutter</span>
+            aria-label="Vælg time"
+            :aria-invalid="Boolean(fieldErrors.arrivalTime)"
+            aria-describedby="arrivalTimeError"
+            @change="fieldErrors.arrivalTime = ''"
+          >
+            <option value="">Time</option>
+            <option v-for="hourOption in arrivalHourOptions" :key="hourOption" :value="hourOption">
+              {{ hourOption }}
+            </option>
+          </select>
+          <span class="time-separator">:</span>
+          <select
+            v-model="journeyData.arrivalMinute"
+            required
+            aria-label="Vælg minut"
+            :aria-invalid="Boolean(fieldErrors.arrivalTime)"
+            aria-describedby="arrivalTimeError"
+            @change="fieldErrors.arrivalTime = ''"
+          >
+            <option value="">Minut</option>
+            <option
+              v-for="minuteOption in arrivalMinuteOptions"
+              :key="minuteOption"
+              :value="minuteOption"
+            >
+              {{ minuteOption }}
+            </option>
+          </select>
         </div>
+        <p v-if="fieldErrors.arrivalTime" id="arrivalTimeError" class="field-error">
+          {{ fieldErrors.arrivalTime }}
+        </p>
+
+        <label for="destination">Hvor skal du hen?</label>
+        <input
+          id="destination"
+          v-model="journeyData.destination"
+          type="text"
+          maxlength="120"
+          autocomplete="street-address"
+          placeholder="Hovedgade 12, 2100 København Ø"
+          required
+          :aria-invalid="Boolean(fieldErrors.destination)"
+          aria-describedby="destinationError"
+          @input="fieldErrors.destination = ''"
+        />
+        <p v-if="fieldErrors.destination" id="destinationError" class="field-error">
+          {{ fieldErrors.destination }}
+        </p>
 
         <label for="prepMinutes">Hvor lang tid skal du bruge på at gøre dig klar?</label>
         <div class="duration-input">
@@ -145,20 +225,25 @@ export default {
             step="1"
             inputmode="numeric"
             required
+            :aria-invalid="Boolean(fieldErrors.prepMinutes)"
+            aria-describedby="prepMinutesError"
+            @input="fieldErrors.prepMinutes = ''"
           />
           <span>minutter</span>
         </div>
+        <p v-if="fieldErrors.prepMinutes" id="prepMinutesError" class="field-error">
+          {{ fieldErrors.prepMinutes }}
+        </p>
       </div>
 
-      <button type="submit" class="submit-button" :disabled="isSubmitting">
-        {{ isSubmitting ? 'Gemmer...' : journeyId ? 'Opdater rejse' : 'Gem alarm' }}
-      </button>
+      <div class="form-actions">
+        <button type="submit" class="submit-button" :disabled="isSubmitting">
+          {{ isSubmitting ? 'Gemmer...' : journeyId ? 'Opdater rejse' : 'Gem alarm' }}
+        </button>
+      </div>
 
       <div v-if="submissionSuccess" class="submission-success" role="status">
         <p>{{ submissionSuccess }}</p>
-        <button type="button" class="back-button" @click="returnToCalendar">
-          Tilbage til kalenderen
-        </button>
       </div>
 
       <div v-if="submissionError" class="submission-error" role="alert">
@@ -167,13 +252,10 @@ export default {
           <button type="button" class="try-again-button" @click="submitForm">
             Prøv igen
           </button>
-          <button type="button" class="back-button" @click="returnToCalendar">
-            Tilbage til kalenderen
-          </button>
         </div>
       </div>
     </form>
-  </div>
+  </main>
 </template>
 
 <style scoped src="../styles/add-journey.css"></style>

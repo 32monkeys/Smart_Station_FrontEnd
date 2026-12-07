@@ -74,7 +74,7 @@ export default {
     journeySignature(journey) {
       return [
         this.extractArrivalTime(journey).slice(11, 16),
-        Number(journey.journeyMinutes),
+        String(journey.destination || ''),
         Number(journey.prepMinutes),
       ].join('|')
     },
@@ -83,7 +83,7 @@ export default {
         const response = await getAllJourneys()
         this.journeys = Array.isArray(response.data) ? response.data : []
       } catch (error) {
-        console.error('Error loading journeys:', error)
+        console.error('Fejl ved indlæsning af rejser:', error)
         this.journeys = []
       }
     },
@@ -129,7 +129,7 @@ export default {
         await deleteJourney(journeyId)
         this.$router.push({ name: 'calendar-overview' })
       } catch (error) {
-        console.error('Error deleting journey:', error)
+        console.error('Fejl ved sletning af rejse:', error)
         this.actionError = 'Rejsen kunne ikke slettes. Prøv igen.'
       } finally {
         this.deleting = false
@@ -141,7 +141,8 @@ export default {
 
       if (
         !arrivalTime.includes('T') ||
-        !Number.isInteger(Number(journey.journeyMinutes)) ||
+        typeof journey.destination !== 'string' ||
+        !journey.destination.trim() ||
         !Number.isInteger(Number(journey.prepMinutes))
       ) {
         this.actionError = 'Den gemte rejse mangler nødvendige oplysninger.'
@@ -155,13 +156,13 @@ export default {
       try {
         await saveJourney({
           arrivalTime: arrivalTimeWithSelectedDate,
-          journeyMinutes: Number(journey.journeyMinutes),
+          destination: journey.destination.trim(),
           prepMinutes: Number(journey.prepMinutes),
         })
         await this.loadJourneys()
         this.actionSuccess = 'Rejsen blev tilføjet. Du kan gå tilbage til kalenderen.'
       } catch (error) {
-        console.error('Error saving existing journey:', error)
+        console.error('Fejl ved tilføjelse af gemt rejse:', error)
         this.actionError = 'Den gemte rejse kunne ikke tilføjes. Prøv igen.'
       } finally {
         this.savingExistingJourneyId = null
@@ -195,8 +196,8 @@ export default {
           <dd>{{ journeyForDate.arrivalTime || journeyForDate.Date || journeyForDate.date }}</dd>
         </div>
         <div>
-          <dt>Rejsetid</dt>
-          <dd>{{ journeyForDate.journeyMinutes }} minutter</dd>
+          <dt>Destination</dt>
+          <dd>{{ journeyForDate.destination }}</dd>
         </div>
         <div>
           <dt>Gøre klar</dt>
@@ -248,7 +249,7 @@ export default {
         >
           <div>
             <strong>{{ String(journey.arrivalTime || journey.Date || journey.date).slice(11, 16) }}</strong>
-            <span>{{ journey.journeyMinutes }} minutters rejse</span>
+            <span>Destination: {{ journey.destination }}</span>
             <span>{{ journey.prepMinutes }} minutter til at gøre klar</span>
           </div>
           <button
