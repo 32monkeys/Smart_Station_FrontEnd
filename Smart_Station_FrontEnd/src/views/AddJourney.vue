@@ -11,8 +11,11 @@ export default {
       submissionSuccess: '',
       fieldErrors: {
         arrivalTime: '',
+        startLocation: '',
         destination: '',
         prepMinutes: '',
+        journeyMinutes: '',
+        alarmActive: '',
       },
       isSubmitting: false,
       selectedDate: '',
@@ -22,6 +25,9 @@ export default {
         arrivalMinute: '',
         destination: '',
         prepMinutes: '',
+        startLocation: '',
+        journeyMinutes: '',
+        alarmActive: false,
       },
       arrivalHourOptions: ARRIVAL_HOUR_OPTIONS,
       arrivalMinuteOptions: ARRIVAL_MINUTE_OPTIONS,
@@ -61,8 +67,11 @@ export default {
           this.journeyData.arrivalHour = ''
           this.journeyData.arrivalMinute = ''
         }
+        this.journeyData.startLocation = String(journey.startLocation ?? '')
         this.journeyData.destination = String(journey.destination ?? '')
         this.journeyData.prepMinutes = journey.prepMinutes ?? ''
+        this.journeyData.journeyMinutes = journey.journeyMinutes ?? ''
+        this.journeyData.alarmActive = journey.alarmActive ?? false
       } catch (error) {
         console.error('Fejl ved indlæsning af rejse:', error)
         this.submissionError = 'Rejsen kunne ikke indlæses.'
@@ -87,11 +96,17 @@ export default {
         arrivalTime: '',
         destination: '',
         prepMinutes: '',
+        startLocation: '',
+        journeyMinutes: '',
+        alarmActive: '',
       }
 
+      const rawStartLocation = String(this.journeyData.startLocation ?? '').trim()
       const rawDestination = String(this.journeyData.destination ?? '').trim()
       const rawPrepMinutes = this.journeyData.prepMinutes
       const prepMinutes = Number(rawPrepMinutes)
+      const rawJourneyMinutes = this.journeyData.journeyMinutes
+      const journeyMinutes = Number(rawJourneyMinutes)
 
       if (!this.selectedDate) {
         this.submissionError = 'Vælg venligst en dato.'
@@ -103,6 +118,11 @@ export default {
         return
       }
       const selectedArrivalTime = `${this.journeyData.arrivalHour}:${this.journeyData.arrivalMinute}`
+
+      if (!rawStartLocation) {
+        this.fieldErrors.startLocation = 'Angiv venligst hvor du starter fra.'
+        return
+      }
 
       if (!rawDestination) {
         this.fieldErrors.destination = 'Angiv venligst hvor du skal hen.'
@@ -119,12 +139,21 @@ export default {
         return
       }
 
+      if (rawJourneyMinutes === '' || rawJourneyMinutes == null) {
+        this.fieldErrors.journeyMinutes = 'Angiv venligst hvor lang tid rejsen tager.'
+        return
+      }
+
       const payload = {
         arrivalTime: this.toDateTimeOffset(selectedArrivalTime),
         destination: rawDestination,
         prepMinutes,
+        startLocation: rawStartLocation,
+        journeyMinutes,
+        alarmActive: this.journeyData.alarmActive,
       }
-
+      console.log('Payload for gemning/opdatering af rejse:', payload)
+      
       this.isSubmitting = true
       try {
         if (this.journeyId) {
@@ -197,7 +226,22 @@ export default {
         <p v-if="fieldErrors.arrivalTime" id="arrivalTimeError" class="field-error">
           {{ fieldErrors.arrivalTime }}
         </p>
-
+        <label for="startLocation">Hvor starter du fra?</label>
+        <input
+          id="startLocation"
+          v-model="journeyData.startLocation"
+          type="text"
+          maxlength="120"
+          autocomplete="street-address"
+          placeholder="Hovedgade 12, 2100 København Ø"
+          required
+          :aria-invalid="Boolean(fieldErrors.startLocation)"
+          aria-describedby="startLocationError"
+          @input="fieldErrors.startLocation = ''"
+        />
+        <p v-if="fieldErrors.startLocation" id="startLocationError" class="field-error">
+          {{ fieldErrors.startLocation }}
+        </p>
         <label for="destination">Hvor skal du hen?</label>
         <input
           id="destination"
@@ -234,6 +278,34 @@ export default {
         <p v-if="fieldErrors.prepMinutes" id="prepMinutesError" class="field-error">
           {{ fieldErrors.prepMinutes }}
         </p>
+        <label for="journeyMinutes">Hvor lang tid tager rejsen?</label>
+        <div class="duration-input">
+          <input
+            id="journeyMinutes"
+            v-model="journeyData.journeyMinutes"
+            type="number"
+            min="0"
+            step="1"
+            inputmode="numeric"
+            required
+            :aria-invalid="Boolean(fieldErrors.journeyMinutes)"
+            aria-describedby="journeyMinutesError"
+            @input="fieldErrors.journeyMinutes = ''"
+          />
+          <span>minutter</span>
+        </div>
+        <p v-if="fieldErrors.journeyMinutes" id="journeyMinutesError" class="field-error">
+          {{ fieldErrors.journeyMinutes }}
+        </p>
+        <label for="alarmActive">Aktiver alarm?</label>
+        <input
+          id="alarmActive"
+          v-model="journeyData.alarmActive"
+          type="checkbox"
+          :aria-invalid="Boolean(fieldErrors.alarmActive)"
+          aria-describedby="alarmActiveError"
+          @change="fieldErrors.alarmActive = ''"
+        />
       </div>
 
       <div class="form-actions">

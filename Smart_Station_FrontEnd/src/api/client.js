@@ -3,7 +3,7 @@ import axios from 'axios'
 
 // Axios: configure the base URL and request timeout once for all API calls.
 const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'https://localhost:7209/api',
+  baseURL: import.meta.env.VITE_API_URL || 'https://smart-station-rest-d0db4913-f4c3exh7gxd6fvhh.westeurope-01.azurewebsites.net/api', 
   timeout: 10000,
 })
 
