@@ -159,7 +159,7 @@ export default {
     async loadWeather() {
       try {
         const cities = []
-        this.journeys.forEach(journey => cities.push(journey.Destination)) //this needs to actually pull out the city from the destination address - how?
+        //this.journeys.forEach(journey => cities.push(journey.Destination)) //this needs to actually pull out the city from the destination address - how?
         if(cities.length < 1){
           cities.push('Copenhagen')
         }
@@ -222,7 +222,7 @@ export default {
       return this.weatherDates.some(date => date.getDate() == thisDay.getDate())
     },
     computeWeatherIcon(dayNumber){
-      const dayJourney = this.journeys.find(journey => journey.arrivalTime.getDate() == new Date(this.formatDate(dayNumber)).getDate())
+      const dayJourney = this.journeys.find(journey => new Date(journey.arrivalTime).getDate() == new Date(this.formatDate(dayNumber)).getDate())
       const dayWeather = this.weather.find(weather => weather.cityName == 'Copenhagen') //PLACEHOLDER!!
       const weatherCodeIndex = dayWeather.hourly.time.findIndex(time => this.weatherDates.some(date => date.getTime() == new Date(time).getTime() && date.getDate() == dayNumber))//this.weatherDates.includes(new Date(time))
       const weatherCode = dayWeather.hourly.weather_code[weatherCodeIndex]
