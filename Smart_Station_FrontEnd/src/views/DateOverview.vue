@@ -71,11 +71,19 @@ export default {
     extractArrivalTime(journey) {
       return String(journey.arrivalTime || journey.Date || journey.date || '')
     },
+    formatTime(value) {
+      const match = String(value ?? '').match(/(?:^|T)(\d{2}:\d{2})/)
+      return match ? match[1] : 'Ikke angivet'
+    },
     journeySignature(journey) {
       return [
         this.extractArrivalTime(journey).slice(11, 16),
+        String(journey.startLocation || ''),
         String(journey.destination || ''),
+        Number(journey.journeyMinutes),
         Number(journey.prepMinutes),
+        String(journey.alarmTime ?? ''),
+        Boolean(journey.alarmActive),
       ].join('|')
     },
     async loadJourneys() {
@@ -141,9 +149,13 @@ export default {
 
       if (
         !arrivalTime.includes('T') ||
+        typeof journey.startLocation !== 'string' ||
+        !journey.startLocation.trim() ||
         typeof journey.destination !== 'string' ||
         !journey.destination.trim() ||
-        !Number.isInteger(Number(journey.prepMinutes))
+        !Number.isInteger(Number(journey.journeyMinutes)) ||
+        !Number.isInteger(Number(journey.prepMinutes)) ||
+        (typeof journey.alarmActive !== 'boolean')
       ) {
         this.actionError = 'Den gemte rejse mangler nødvendige oplysninger.'
         return
@@ -156,8 +168,11 @@ export default {
       try {
         await saveJourney({
           arrivalTime: arrivalTimeWithSelectedDate,
+          startLocation: journey.startLocation.trim(),
           destination: journey.destination.trim(),
           prepMinutes: Number(journey.prepMinutes),
+          journeyMinutes: Number(journey.journeyMinutes),
+          alarmActive: journey.alarmActive
         })
         await this.loadJourneys()
         this.actionSuccess = 'Rejsen blev tilføjet. Du kan gå tilbage til kalenderen.'
@@ -195,6 +210,11 @@ export default {
           <dt>Ankomst</dt>
           <dd>{{ journeyForDate.arrivalTime || journeyForDate.Date || journeyForDate.date }}</dd>
         </div>
+
+        <div>
+          <dt>Startsted</dt>
+          <dd>{{ journeyForDate.startLocation || 'Ikke angivet' }}</dd>
+        </div>
         <div>
           <dt>Destination</dt>
           <dd>{{ journeyForDate.destination }}</dd>
@@ -202,6 +222,22 @@ export default {
         <div>
           <dt>Gøre klar</dt>
           <dd>{{ journeyForDate.prepMinutes }} minutter</dd>
+        </div>
+        <div>
+          <dt>Rejsetid</dt>
+          <dd>{{ journeyForDate.journeyMinutes ?? 'Ikke angivet' }}{{ journeyForDate.journeyMinutes != null ? ' minutter' : '' }}</dd>
+        </div>
+        <div>
+          <dt>Alarm</dt>
+          <dd>
+            {{
+              journeyForDate.alarmActive == null
+                ? 'Ikke angivet'
+                : journeyForDate.alarmActive
+                  ? `Alarm sat til: ${formatTime(journeyForDate.alarmTime)}`
+                  : 'Deaktiveret'
+            }}
+          </dd>
         </div>
       </dl>
 
@@ -249,8 +285,23 @@ export default {
         >
           <div>
             <strong>{{ String(journey.arrivalTime || journey.Date || journey.date).slice(11, 16) }}</strong>
+            <span>Startsted: {{ journey.startLocation || 'Ikke angivet' }}</span>
             <span>Destination: {{ journey.destination }}</span>
             <span>{{ journey.prepMinutes }} minutter til at gøre klar</span>
+            <span>
+              Rejsetid:
+              {{ journey.journeyMinutes ?? 'Ikke angivet' }}{{ journey.journeyMinutes != null ? ' minutter' : '' }}
+            </span>
+            <span>
+              Alarm:
+              {{
+                journey.alarmActive == null
+                  ? 'Ikke angivet'
+                  : journey.alarmActive
+                    ? 'Aktiveret'
+                    : 'Deaktiveret'
+              }}
+            </span>
           </div>
           <button
             type="button"
