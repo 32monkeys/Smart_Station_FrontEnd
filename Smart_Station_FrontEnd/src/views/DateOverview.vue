@@ -93,6 +93,7 @@ export default {
       } catch (error) {
         console.error('Fejl ved indlæsning af rejser:', error)
         this.journeys = []
+        this.$router.push('error-page')
       }
     },
     goBackToCalendar() {

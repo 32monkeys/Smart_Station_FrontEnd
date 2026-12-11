@@ -75,6 +75,7 @@ export default {
       } catch (error) {
         console.error('Fejl ved indlæsning af rejse:', error)
         this.submissionError = 'Rejsen kunne ikke indlæses.'
+        this.$router.push('error-page')
       }
     },
     toDateTimeOffset(localTime) {
@@ -166,6 +167,7 @@ export default {
       } catch (error) {
         console.error('Fejl ved gemning af rejse:', error)
         this.submissionError = 'Rejsen kunne ikke gemmes. Prøv igen.'
+        this.$router.push('error-page')
       } finally {
         this.isSubmitting = false
       }
