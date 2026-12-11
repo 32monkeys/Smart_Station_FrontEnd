@@ -1,0 +1,50 @@
+.error-page {
+  max-width: 800px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.error-card {
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  padding: 2rem 1.25rem;
+  background: #ffffff;
+  box-shadow: 0 6px 16px rgb(15 23 42 / 10%);
+  text-align: center;
+}
+
+.error-code {
+  margin: 0 0 0.5rem;
+  color: #991b1b;
+  font-size: 3rem;
+  font-weight: 700;
+}
+
+.error-card h1 {
+  margin: 0 0 0.75rem;
+  color: #0f172a;
+}
+
+.error-message {
+  margin: 0 0 1.5rem;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #991b1b;
+  padding: 0.75rem;
+}
+
+.home-button {
+  min-height: 2.5rem;
+  border: 0;
+  border-radius: 8px;
+  background: #0f172a;
+  padding: 0.55rem 1rem;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.home-button:hover {
+  background: #1e293b;
+}

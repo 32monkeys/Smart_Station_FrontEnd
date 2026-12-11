@@ -153,6 +153,7 @@ export default {
       } catch (error) {
         console.error('Fejl ved indlæsning af rejser:', error)
         this.journeys = []
+        this.$router.push('error-page')
         return false
       }
     },
@@ -172,7 +173,6 @@ export default {
         const allWeatherPromise = Promise.all(weatherPromises)
         await allWeatherPromise
         console.log(this.weather)
-        
       }catch(error){
         console.error('Fejl ved indlæsning af vejr:', error)
         this.weather = []
