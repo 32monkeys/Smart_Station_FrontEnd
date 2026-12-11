@@ -1,5 +1,38 @@
 <script>
 import { deleteJourney, getAllJourneys, saveJourney } from '../api/journeyApi'
+import { getWeather } from '../api/weatherApi'
+
+const WEATHER_CLASS_MAP = {
+  0:  ["Clear sky", "wi-day-sunny"],
+  1:  ["Mainly clear", "wi-day-sunny-overcast"],
+  2:  ["Partly cloudy", "wi-day-cloudy"],
+  3:  ["Overcast", "wi-cloudy"],
+  45: ["Fog", "wi-fog"],
+  48: ["Depositing rime fog", "wi-fog"],
+  51: ["Light drizzle", "wi-sprinkle"],
+  53: ["Moderate drizzle", "wi-sprinkle"],
+  55: ["Dense drizzle", "wi-showers"],
+  56: ["Light freezing drizzle", "wi-sleet"],
+  57: ["Dense freezing drizzle", "wi-sleet"],
+  61: ["Slight rain", "wi-rain"],
+  63: ["Moderate rain", "wi-rain"],
+  65: ["Heavy rain", "wi-rain"],
+  66: ["Light freezing rain", "wi-sleet"],
+  67: ["Heavy freezing rain", "wi-sleet"],
+  71: ["Slight snowfall", "wi-snow"],
+  73: ["Moderate snowfall", "wi-snow"],
+  75: ["Heavy snowfall", "wi-snow-wind"],
+  77: ["Snow grains", "wi-snowflake-cold"],
+  80: ["Slight rain showers", "wi-showers"],
+  81: ["Moderate rain showers", "wi-showers"],
+  82: ["Violent rain showers", "wi-storm-showers"],
+  85: ["Slight snow showers", "wi-snow"],
+  86: ["Heavy snow showers", "wi-snow-wind"],
+  95: ["Thunderstorm", "wi-thunderstorm"],
+  96: ["Thunderstorm with slight hail", "wi-hail"],
+  97: ["Heavy thunderstorm", "wi-thunderstorm"],
+  99: ["Thunderstorm with heavy hail", "wi-hail"]
+};
 
 export default {
   props: {
@@ -15,6 +48,7 @@ export default {
       actionSuccess: '',
       deleting: false,
       savingExistingJourneyId: null,
+      weatherData: []
     }
   },
   computed: {
@@ -65,9 +99,17 @@ export default {
     },
   },
   mounted() {
-    this.loadJourneys()
+    this.loadJourneys().then(this.loadWeather())
   },
   methods: {
+    async loadWeather(){
+      try{
+        await getWeather('Copenhagen').then(weather => {console.log(this.weatherData);this.weatherData.push(weather.data)})
+        
+      }catch(error){
+
+      }
+    },
     extractArrivalTime(journey) {
       return String(journey.arrivalTime || journey.Date || journey.date || '')
     },
@@ -184,6 +226,12 @@ export default {
         this.savingExistingJourneyId = null
       }
     },
+    computeWeatherIcon(){
+      const weatherCodeIndex = this.weatherData[0].hourly.time.findIndex(time => new Date(time).getDate() == new Date(this.journeyForDate.arrivalTime).getDate() && new Date(time).getHours() == new Date(this.journeyForDate.arrivalTime).getHours())
+      const weatherCode = this.weatherData[0].hourly.weather_code[weatherCodeIndex]
+      const [weatherName, weatherIcon] = WEATHER_CLASS_MAP[weatherCode]
+      return weatherIcon
+    }
   },
 }
 </script>
@@ -211,7 +259,10 @@ export default {
           <dt>Ankomst</dt>
           <dd>{{ journeyForDate.arrivalTime || journeyForDate.Date || journeyForDate.date }}</dd>
         </div>
-
+        <div>
+          <dt>Vejr ved ankomst:</dt>
+          <i v-if="journeys && journeys.length && weatherData && weatherData.length" class="wi" v-bind:class="computeWeatherIcon()"></i>
+        </div>
         <div>
           <dt>Startsted</dt>
           <dd>{{ journeyForDate.startLocation || 'Ikke angivet' }}</dd>
@@ -318,7 +369,10 @@ export default {
         </li>
       </ul>
     </section>
+
+
   </main>
 </template>
 
 <style scoped src="../styles/date-overview.css"></style>
+<style scoped src="../styles/weather-icons.min.css"></style>
